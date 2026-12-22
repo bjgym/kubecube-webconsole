@@ -1,5 +1,5 @@
 # Copyright 2021 The KubeCube Authors. All rights reserved.
-# Use of this source code is governed by a Apache license
+# Use of this source code is governed by the MIT license
 # that can be found in the LICENSE file.
 
 # The base image is built from ./base/Dockerfile by `make base-image`, which is
