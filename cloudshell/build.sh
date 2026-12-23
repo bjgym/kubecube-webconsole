@@ -18,6 +18,10 @@ BUILDX_BUILDER="${BUILDX_BUILDER:-}"
 IMAGE_NAME="${IMAGE_NAME:-cloudshell}"
 TAG="${TAG:-v1.2.6}"
 KUBECTL_VERSION="${KUBECTL_VERSION:-v1.28.15}"
+BASE_IMAGE="${BASE_IMAGE:-docker-hub.gitee.work/gitee-test/ubuntu:24.04}"
+APT_MIRROR="${APT_MIRROR:-${UBUNTU_APT_MIRROR:-}}"
+KUBECTL_MIRROR="${KUBECTL_MIRROR:-}"
+KUBECTL_MIRROR="${KUBECTL_MIRROR%/}"
 
 TARGET_IMAGE="${REGISTRY}/${NAMESPACE}/${IMAGE_NAME}:${TAG}"
 DOCKERFILE="${SCRIPT_DIR}/Dockerfile.multiarch"
@@ -56,8 +60,15 @@ set -- buildx build --platform "${PLATFORMS}"
 if [ -n "${BUILDX_BUILDER}" ]; then
   set -- "$@" --builder "${BUILDX_BUILDER}"
 fi
-set -- "$@" --build-arg "KUBECTL_VERSION=${KUBECTL_VERSION}" \
-  -f "${DOCKERFILE}" -t "${TARGET_IMAGE}" "${OUTPUT_FLAG}" "${CONTEXT}"
+set -- "$@" --build-arg "KUBECTL_VERSION=${KUBECTL_VERSION}"
+set -- "$@" --build-arg "BASE_IMAGE=${BASE_IMAGE}"
+if [ -n "${APT_MIRROR}" ]; then
+  set -- "$@" --build-arg "APT_MIRROR=${APT_MIRROR}"
+fi
+if [ -n "${KUBECTL_MIRROR}" ]; then
+  set -- "$@" --build-arg "KUBECTL_MIRROR=${KUBECTL_MIRROR}"
+fi
+set -- "$@" -f "${DOCKERFILE}" -t "${TARGET_IMAGE}" "${OUTPUT_FLAG}" "${CONTEXT}"
 
 if [ "${DRY_RUN}" = "true" ]; then
   printf 'DRY_RUN: target image: %s\n' "${TARGET_IMAGE}"

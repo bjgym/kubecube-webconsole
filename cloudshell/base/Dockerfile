@@ -19,7 +19,8 @@
 # Build it with `make base-image`, which passes ./cloudshell as the context so the
 # COPY below resolves; cloudshell/{amd64,arm64}/Dockerfile then take the tag as
 # BASE_IMG.
-FROM ubuntu:24.04
+ARG BASE_IMAGE=docker-hub.gitee.work/gitee-test/ubuntu:24.04
+FROM ${BASE_IMAGE}
 
 LABEL org.opencontainers.image.authors="KubeCube Authors" \
       org.opencontainers.image.source="https://github.com/kubecube-io/kubecube-webconsole"

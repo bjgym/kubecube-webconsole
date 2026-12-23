@@ -2,8 +2,11 @@
 # Use of this source code is governed by the MIT license
 # that can be found in the LICENSE file.
 
+ARG GO_IMAGE=golang:1.15
+ARG RUNTIME_IMAGE=debian:stretch-slim
+
 # Build the manager binary
-FROM golang:1.15 as builder
+FROM ${GO_IMAGE} as builder
 
 # Copy in the go src
 WORKDIR /go/src/kubecube-webconsole
@@ -16,7 +19,7 @@ ARG TARGETARCH
 RUN CGO_ENABLED=0 GOOS=linux GOARCH=$TARGETARCH GO111MODULE=on go build -mod=vendor -a -o webconsole main.go
 
 # Copy the ripple into a thin image
-FROM debian:stretch-slim
+FROM ${RUNTIME_IMAGE}
 WORKDIR /
 COPY --from=builder /go/src/kubecube-webconsole/webconsole .
 ENTRYPOINT ["/webconsole"]

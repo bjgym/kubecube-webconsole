@@ -14,14 +14,23 @@
 # cloudshell/base/Dockerfile. The final stage uses TARGETARCH to copy the
 # matching chroot script and download the matching kubectl.
 
-FROM ubuntu:24.04 AS base
+ARG BASE_IMAGE=docker-hub.gitee.work/gitee-test/ubuntu:24.04
+FROM ${BASE_IMAGE} AS base
 
 LABEL org.opencontainers.image.authors="KubeCube Authors" \
       org.opencontainers.image.source="https://github.com/kubecube-io/kubecube-webconsole"
 
-RUN mkdir -p /var/run/sshd \
-    && apt-get update \
-    && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+ARG APT_MIRROR=""
+RUN if [ -n "$APT_MIRROR" ]; then \
+        find /etc/apt \( -name '*.sources' -o -name 'sources.list' \) -print0 \
+          | xargs -0 sed -i \
+              -e "s|http://archive.ubuntu.com/ubuntu|http://$APT_MIRROR/ubuntu|g" \
+              -e "s|http://security.ubuntu.com/ubuntu|http://$APT_MIRROR/ubuntu|g" \
+              -e "s|http://ports.ubuntu.com/ubuntu-ports|http://$APT_MIRROR/ubuntu-ports|g"; \
+    fi \
+    && mkdir -p /var/run/sshd \
+    && apt-get -o Acquire::Retries=5 -o Acquire::http::Timeout=30 update \
+    && DEBIAN_FRONTEND=noninteractive apt-get -o Acquire::Retries=5 -o Acquire::http::Timeout=30 install -y --no-install-recommends \
         ca-certificates openssh-server vim tar wget curl rsync bzip2 iptables \
         tcpdump less telnet net-tools lsof sysstat cron supervisor inetutils-ping \
     && rm -rf /var/lib/apt/lists/*
@@ -35,12 +44,13 @@ FROM base
 
 ARG TARGETARCH
 ARG KUBECTL_VERSION=v1.28.15
+ARG KUBECTL_MIRROR=https://dl.k8s.io/release
 
 COPY ./${TARGETARCH}/kubecube-chroot.sh /kubecube-chroot.sh
 
 RUN set -eux; \
-    curl -fsSL -o /bin/kubectl "https://dl.k8s.io/release/${KUBECTL_VERSION}/bin/linux/${TARGETARCH}/kubectl"; \
-    curl -fsSL -o /tmp/kubectl.sha256 "https://dl.k8s.io/release/${KUBECTL_VERSION}/bin/linux/${TARGETARCH}/kubectl.sha256"; \
+    curl -fsSL -o /bin/kubectl "${KUBECTL_MIRROR}/${KUBECTL_VERSION}/bin/linux/${TARGETARCH}/kubectl"; \
+    curl -fsSL -o /tmp/kubectl.sha256 "${KUBECTL_MIRROR}/${KUBECTL_VERSION}/bin/linux/${TARGETARCH}/kubectl.sha256"; \
     echo "$(cat /tmp/kubectl.sha256)  /bin/kubectl" | sha256sum -c -; \
     chmod +x /kubecube-chroot.sh /bin/kubectl; \
     rm -f /tmp/kubectl.sha256

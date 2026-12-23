@@ -7,7 +7,7 @@
 # Dockerfile.multiarch is the supported release path; the legacy base-image /
 # multi-image targets below remain for environments that assemble the image in
 # separate steps.
-IMG ?= ghcr.io/kubecube-io/kubecube-cloudshell:dev
+IMG ?= docker-hub.gitee.work/gitee-test/cloudshell:v1.2.6
 KUBECTL_VERSION ?= v1.28.15
 
 release-image:
