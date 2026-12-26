@@ -122,7 +122,7 @@ var (
 	appNamespace      = flag.String("appNamespace", "kubecube-system", "namespace of cloud shell deployment, default same as kubecube-system")
 	enableAudit       = flag.Bool("enableAudit", true, "enable audit function")
 	enableStdoutAudit = flag.Bool("enableStdoutAudit", false, "enable stdout audit")
-	auditURL          = flag.String("auditURL", "http://audit.kubecube-system:8888/api/v1/cube/audit/webconsole", "webconsole audit ingestion URL")
+	auditURL          = flag.String("auditURL", "", "Terminal audit receiver. Defaults to http://audit.<appNamespace>:8888/api/v1/cube/audit/webconsole")
 	auditMethod       = flag.String("auditMethod", "POST", "send audit message request method")
 	auditHeader       = flag.String("auditHeader", "Content-Type=application/json;charset=UTF-8", "send audit message request header")
 )

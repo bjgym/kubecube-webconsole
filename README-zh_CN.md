@@ -37,7 +37,8 @@
 ## 构建 cloudshell 镜像
 
 根目录执行 `make` 在本地生成 `bin/webconsole`。启动时可设 `-appNamespace`、
-`-cloudShellDpName`、`-auditURL`。终端专属接收路径为 `/api/v1/cube/audit/webconsole`，
+`-cloudShellDpName`、`-auditURL`。`-auditURL` 为空时网关使用当前命名空间中的服务
+`http://audit.<appNamespace>:8888`。终端专属接收路径为 `/api/v1/cube/audit/webconsole`，
 默认采集输入，关闭输出采集。`/healthz` 检查进程存活，`/leader` 检查是否可接流量。
 
 CloudShell 响应同时返回 `id`、目标 `clusterName` 和实际承载的 `podClusterName`。

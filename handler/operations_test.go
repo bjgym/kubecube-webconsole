@@ -35,7 +35,6 @@ import (
 	"errors"
 	"net/http"
 	"net/http/httptest"
-	"strings"
 	"testing"
 	"time"
 )
@@ -81,8 +80,15 @@ func TestParsedOptionsAndTerminalAudit(t *testing.T) {
 		*appNamespace, *cloudShellDpName, *auditURL, *enableAudit, *enableStdoutAudit = oldNS, oldDP, oldURL, oldAudit, oldOut
 		Initialize()
 	}()
-	if !strings.HasSuffix(oldURL, "/api/v1/cube/audit/webconsole") {
-		t.Fatal("wrong audit endpoint")
+	*enableAudit, *appNamespace, *auditURL = true, "custom-system", ""
+	Initialize()
+	if AuditAdapter.URL != "http://audit.custom-system:8888/api/v1/cube/audit/webconsole" {
+		t.Fatal("wrong audit endpoint for a custom namespace")
+	}
+	*enableAudit = false
+	Initialize()
+	if AuditAdapter != nil {
+		t.Fatal("disabled client kept an audit destination")
 	}
 	received := make(chan AuditMsg, 2)
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {

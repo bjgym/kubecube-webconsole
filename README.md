@@ -39,7 +39,8 @@ During the interaction between the front and webconsole, there is two API calls:
 ## Building the cloudshell image
 
 The root `make` target builds `bin/webconsole` locally. Set `-appNamespace`,
-`-cloudShellDpName` and `-auditURL` at startup. The terminal receiver is
+`-cloudShellDpName` and `-auditURL` at startup. If `-auditURL` is empty,
+the gateway uses `http://audit.<appNamespace>:8888`. The terminal receiver is
 `/api/v1/cube/audit/webconsole`. Input audit is on and output capture is off
 by default. Use `/healthz` for process liveness and `/leader` for readiness.
 

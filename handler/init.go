@@ -43,6 +43,7 @@ func initConfig() {
 
 func initAudit() {
 	if !*enableAudit {
+		AuditAdapter = nil
 		klog.Info("audit disabled")
 		return
 	}
@@ -57,7 +58,10 @@ func initAudit() {
 	AuditAdapter = &auditAdapter{}
 	AuditAdapter.HttpClient = httpClient
 	AuditAdapter.URL = *auditURL
+	if AuditAdapter.URL == "" {
+		AuditAdapter.URL = "http://audit." + *appNamespace + ":8888/api/v1/cube/audit/webconsole"
+	}
 	AuditAdapter.Method = *auditMethod
 	AuditAdapter.Header = *auditHeader
-	klog.Infof("audit init success, url: %v", AuditAdapter.URL)
+	klog.Info("terminal audit client initialized")
 }
