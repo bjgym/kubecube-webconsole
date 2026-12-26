@@ -1,0 +1,11 @@
+# Assemble from a local, prepared Ubuntu base. This stage runs no target code.
+ARG BASE_IMAGE
+FROM ${BASE_IMAGE}
+ARG KUBECTL_VERSION
+LABEL org.opencontainers.image.source="https://github.com/kubecube-io/kubecube-webconsole" \
+      io.kubecube.kubectl.version="${KUBECTL_VERSION}"
+COPY sshd.conf /etc/supervisor/conf.d/sshd.conf
+COPY --chmod=0755 kubectl /usr/bin/kubectl
+COPY --chmod=0755 kubecube-chroot.sh /kubecube-chroot.sh
+EXPOSE 22
+CMD ["/bin/sh", "-ec", "mkdir -p /run/sshd /var/log/supervisor && ssh-keygen -A && exec /usr/bin/supervisord -c /etc/supervisor/supervisord.conf"]

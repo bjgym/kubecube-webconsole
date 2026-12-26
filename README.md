@@ -76,12 +76,35 @@ ghcr.io/<owner>/kubecube-cloudshell:sha-<commit>
 The image contains the supported Ubuntu base, sshd/supervisord session and a kubectl
 selected by `KUBECTL_VERSION` (default `v1.28.15`). kubectl is downloaded per target
 architecture and verified against the sha256 Kubernetes publishes next to the binary.
-The chart consumes the image through its `cloudshell.image` override; the default chart
-value still points at the upstream `docker.io/kubecube/cloudshell` image.
+Set `cloudshell.image` to a full reference. An empty value selects the chart's
+`global.images.cloudshell` under the configured global registry and project.
 
 The legacy `base-image` / `multi-image` targets remain for environments that assemble
 the base image and both architectures in separate steps; new releases should use
 `release-image` and the GitHub Actions workflow.
+
+## Local assembly for disconnected hosts
+
+Prepare a local Ubuntu base with the packages and SSH configuration from
+`Dockerfile.multiarch`, without SSH host keys. Use a distinct local tag per
+architecture. Supply the corresponding Linux client and its published SHA256
+from the same Kubernetes release. The build checks the base architecture,
+client checksum and ELF architecture without executing target code or pushing.
+Run the last command on a matching runner or an emulator.
+
+```sh
+make -C cloudshell local-prepared ARCH=arm64 ENGINE=podman \
+  IMG=localhost/cloudshell:test-arm64 PREPARED_BASE=localhost/cloudshell-base:arm64 \
+  KUBECTL_VERSION=v1.28.15 KUBECTL_FILE=/path/to/arm64/kubectl \
+  KUBECTL_SHA256="$(awk 'NR==1{print $1}' /path/to/arm64/kubectl.sha256)"
+make -C cloudshell smoke ENGINE=podman IMG=localhost/cloudshell:test-arm64 KUBECTL_VERSION=v1.28.15
+```
+
+Use `amd64` in place of `arm64` for x86 hosts. Normal startup generates SSH
+host keys and creates runtime directories before starting supervisord. `smoke`
+checks the default command, sshd readiness and client version in a disposable
+container without networking. For a terminal audit round trip, see
+the sibling audit repository's `TestTerminalRoundTrip` instructions.
 
 ## License
 

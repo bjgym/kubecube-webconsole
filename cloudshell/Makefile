@@ -10,9 +10,11 @@
 IMG ?= docker-hub.gitee.work/gitee-test/cloudshell:v1.2.6
 KUBECTL_VERSION ?= v1.28.15
 
-.PHONY: help preview local release-image base-image amd64-image arm64-image multi-image
+.PHONY: help preview local local-prepared smoke release-image base-image amd64-image arm64-image multi-image
 help:
 	@echo "local builds for the host without pushing. preview prints the publication plan."
+	@echo "local-prepared assembles ARCH with PREPARED_BASE, KUBECTL_FILE and KUBECTL_SHA256, without pushing."
+	@echo "smoke checks the local image startup, sshd and kubectl with networking disabled."
 	@echo "release-image publishes amd64 and arm64. Legacy base-image, amd64-image, arm64-image and multi-image also PUSH."
 
 preview:
@@ -20,6 +22,12 @@ preview:
 
 local:
 	docker build -f Dockerfile.multiarch --build-arg KUBECTL_VERSION=${KUBECTL_VERSION} -t ${IMG} .
+
+local-prepared:
+	IMG="$(IMG)" KUBECTL_VERSION="$(KUBECTL_VERSION)" sh build-prepared.sh
+
+smoke:
+	IMG="$(IMG)" KUBECTL_VERSION="$(KUBECTL_VERSION)" sh smoke-test.sh
 
 release-image: preview
 	docker buildx build -f ./Dockerfile.multiarch \

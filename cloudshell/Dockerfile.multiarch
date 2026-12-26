@@ -33,6 +33,7 @@ RUN if [ -n "$APT_MIRROR" ]; then \
     && DEBIAN_FRONTEND=noninteractive apt-get -o Acquire::Retries=5 -o Acquire::http::Timeout=30 install -y --no-install-recommends \
         ca-certificates openssh-server vim tar wget curl rsync bzip2 iptables \
         tcpdump less telnet net-tools lsof sysstat cron supervisor inetutils-ping \
+    && rm -f /etc/ssh/ssh_host_* \
     && rm -rf /var/lib/apt/lists/*
 
 RUN sed -i -E 's/^#?[[:space:]]*PermitRootLogin[[:space:]].*/PermitRootLogin yes/' /etc/ssh/sshd_config \
@@ -56,4 +57,4 @@ RUN set -eux; \
     rm -f /tmp/kubectl.sha256
 
 EXPOSE 22
-CMD ["/usr/bin/supervisord"]
+CMD ["/bin/sh", "-ec", "mkdir -p /run/sshd /var/log/supervisor && ssh-keygen -A && exec /usr/bin/supervisord -c /etc/supervisor/supervisord.conf"]

@@ -65,9 +65,27 @@ ghcr.io/<owner>/kubecube-cloudshell:latest
 ghcr.io/<owner>/kubecube-cloudshell:sha-<commit>
 ```
 
-镜像包含受支持的 Ubuntu base、sshd/supervisord 会话，以及由 `KUBECTL_VERSION`（默认 `v1.28.15`）选择的 kubectl。kubectl 按目标架构下载，并用 Kubernetes 与二进制一同发布的 sha256 校验。Chart 通过 `cloudshell.image` 覆盖使用该镜像；Chart 默认值仍保留上游 `docker.io/kubecube/cloudshell` 镜像。
+镜像包含受支持的 Ubuntu base、sshd/supervisord 会话，以及由 `KUBECTL_VERSION`（默认 `v1.28.15`）选择的 kubectl。kubectl 按目标架构下载，并用 Kubernetes 与二进制一同发布的 sha256 校验。Chart 通过 `cloudshell.image` 覆盖使用该镜像；留空时从全局仓库和项目读取 `global.images.cloudshell`。
 
 旧的 `base-image` / `multi-image` 目标继续保留，供需要分步构建 base 和两个架构镜像的环境使用；新发布应使用 `release-image` 和 GitHub Actions workflow。
+
+## 在离线环境组装本地镜像
+
+准备本地 Ubuntu 基础镜像，预装 `Dockerfile.multiarch` 指定的软件和 SSH 配置，不包含 SSH 主机密钥。
+按架构分别准备 Kubernetes 同一版本的 Linux 客户端和官方 SHA256。构建时核对基础镜像架构、
+客户端校验和与 ELF 架构，不运行目标代码、不推送。最后一条命令在目标架构或模拟环境执行。
+
+```sh
+make -C cloudshell local-prepared ARCH=arm64 ENGINE=podman \
+  IMG=localhost/cloudshell:test-arm64 PREPARED_BASE=localhost/cloudshell-base:arm64 \
+  KUBECTL_VERSION=v1.28.15 KUBECTL_FILE=/path/to/arm64/kubectl \
+  KUBECTL_SHA256="$(awk 'NR==1{print $1}' /path/to/arm64/kubectl.sha256)"
+make -C cloudshell smoke ENGINE=podman IMG=localhost/cloudshell:test-arm64 KUBECTL_VERSION=v1.28.15
+```
+
+构建 x86 镜像时将示例中的 `arm64` 改为 `amd64`。正常启动会准备日志目录并生成 SSH 主机密钥，再启动 supervisord。
+`smoke` 在无网络容器中验证默认命令、sshd 运行状态和客户端版本，退出后移除测试容器。
+终端审计联调见同级审计仓库的 `TestTerminalRoundTrip` 说明。
 
 ## 开源协议
 
