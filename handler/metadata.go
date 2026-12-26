@@ -61,8 +61,18 @@ const (
 // TerminalResponse is sent by handleExecShell. The Id is a random session id that binds the original REST request and the SockJS connection.
 // Any clientapi in possession of this Id can hijack the terminal session.
 type TerminalResponse struct {
-	Id      string `json:"id,omitempty"`
-	Message string `json:"message,omitempty"`
+	Id             string `json:"id,omitempty"`
+	Message        string `json:"message,omitempty"`
+	ClusterName    string `json:"clusterName"`
+	PodClusterName string `json:"podClusterName"`
+}
+
+func terminalResponse(id string, info *ConnInfo) TerminalResponse {
+	host := info.PodClusterName
+	if host == "" {
+		host = info.ClusterName
+	}
+	return TerminalResponse{Id: id, ClusterName: info.ClusterName, PodClusterName: host}
 }
 
 // ConnInfo stores container-connect related information
@@ -112,7 +122,7 @@ var (
 	appNamespace      = flag.String("appNamespace", "kubecube-system", "namespace of cloud shell deployment, default same as kubecube-system")
 	enableAudit       = flag.Bool("enableAudit", true, "enable audit function")
 	enableStdoutAudit = flag.Bool("enableStdoutAudit", false, "enable stdout audit")
-	auditURL          = flag.String("auditURL", "http://audit.kubecube-system:8888/api/v1/cube/audit/cube", "send audit message to the url")
+	auditURL          = flag.String("auditURL", "http://audit.kubecube-system:8888/api/v1/cube/audit/webconsole", "webconsole audit ingestion URL")
 	auditMethod       = flag.String("auditMethod", "POST", "send audit message request method")
 	auditHeader       = flag.String("auditHeader", "Content-Type=application/json;charset=UTF-8", "send audit message request header")
 )

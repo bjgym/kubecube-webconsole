@@ -38,6 +38,25 @@ During the interaction between the front and webconsole, there is two API calls:
 
 ## Building the cloudshell image
 
+The root `make` target builds `bin/webconsole` locally. Set `-appNamespace`,
+`-cloudShellDpName` and `-auditURL` at startup. The terminal receiver is
+`/api/v1/cube/audit/webconsole`. Input audit is on and output capture is off
+by default. Use `/healthz` for process liveness and `/leader` for readiness.
+
+A CloudShell response returns the target `clusterName` and actual host
+`podClusterName` alongside `id`. When they differ, files live in the host
+pod and kubectl addresses the target. After opening SockJS send
+`{"Op":"bind","SessionID":"<id>"}` first, followed by
+`{"Op":"resize","Rows":24,"Cols":80}` and `{"Op":"stdin","Data":"pwd\r"}`.
+Display stdout separately from toast messages. For 4001 (bad first frame)
+or 4002 (unknown session), request a new ID and repeat bind. For 4003 check
+cluster connectivity. For 4004 check the Pod and available shell executables.
+
+`make -C cloudshell local` builds locally. Use `make -C cloudshell preview IMG=...`
+to inspect the registry, architectures and kubectl version. The release and
+legacy architecture targets push images. After deployment compare the Pod's
+`status.containerStatuses[].imageID` with the new registry digest.
+
 The supported release path is the multi-arch image built from
 `cloudshell/Dockerfile.multiarch`:
 

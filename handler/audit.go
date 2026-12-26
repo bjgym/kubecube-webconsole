@@ -31,7 +31,7 @@ package handler
 
 import (
 	"context"
-	"io/ioutil"
+	"fmt"
 	"k8s.io/klog/v2"
 	"net/http"
 	"strings"
@@ -61,8 +61,6 @@ type Response struct {
 
 func (adapter *auditAdapter) Publish(payload string, id string) {
 
-	klog.Infof("[%v] audit message: %s", id, payload)
-
 	// The initial wait interval, hard-coded to 80ms
 	interval := 80 * time.Millisecond
 	for i := 0; i < MaxRetry; i++ {
@@ -85,7 +83,7 @@ func (adapter *auditAdapter) Publish(payload string, id string) {
 func (adapter *auditAdapter) sendWithRetry(payload string, id string) error {
 	request, err := http.NewRequest(adapter.Method, adapter.URL, strings.NewReader(payload))
 	if err != nil {
-		klog.Error("[%v] create http request error: %v", id, err)
+		klog.Errorf("[%v] create http request error: %v", id, err)
 		return err
 	}
 	headers := strings.Split(adapter.Header, ";")
@@ -104,23 +102,8 @@ func (adapter *auditAdapter) sendWithRetry(payload string, id string) error {
 	}
 	defer resp.Body.Close()
 
-	content, err := ioutil.ReadAll(resp.Body)
-	if err != nil {
-		klog.Errorf("[%v] read response body error: %s", id, err.Error())
-		return err
+	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
+		return fmt.Errorf("audit service returned HTTP %d", resp.StatusCode)
 	}
-
-	klog.Warningf("[%v] response from audit service, statusCode=%d, body=%s", id, resp.StatusCode, content)
-
-	//result := &Response{}
-	//err = json.Unmarshal(content, result)
-	//if err != nil {
-	//	klog.Errorf("[%v] unmarshal response json error: %s", id, err.Error())
-	//	return err
-	//}
-	//
-	//if resp.StatusCode != http.StatusOK || result.Code != http.StatusOK {
-	//	return errors.New("bad response status code")
-	//}
 	return nil
 }

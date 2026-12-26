@@ -79,8 +79,8 @@ func (t TerminalSession) Read(p []byte) (int, error) {
 		// user enters the enter key
 		if strings.HasSuffix(msg.Data, "\r") {
 			// if no command in buffer, no need to send
-			if t.stdinBuffer.String() != "" {
-				t.stdinBuffer.WriteString(strings.TrimSuffix(msg.Data, "\r"))
+			t.stdinBuffer.WriteString(strings.TrimSuffix(msg.Data, "\r"))
+			if t.stdinBuffer.Len() != 0 {
 				cmd := t.stdinBuffer.String()
 
 				// Audit function
@@ -116,8 +116,8 @@ func (t TerminalSession) Read(p []byte) (int, error) {
 // Write handles process->pty stdout
 // Called from remotecommand whenever there is any output
 func (t TerminalSession) Write(p []byte) (int, error) {
-	if strings.Contains(string(p), "OCI runtime exec failed") && strings.Contains(string(p), "exec: \\\"/bin/bash\\\"") {
-		return 0, nil
+	if strings.Contains(string(p), "OCI runtime exec failed") && missingShell(string(p), "/bin/bash") {
+		return 0, fmt.Errorf("%s", p)
 	}
 	msg, err := json.Marshal(TerminalMessage{
 		Op:   "stdout",
@@ -171,18 +171,22 @@ func handleTerminalSession(session sockjs.Session) {
 	}
 
 	if err = json.Unmarshal([]byte(buf), &msg); err != nil {
-		clog.Error("handleTerminalSession: can't UnMarshal (%v): %s", err, buf)
+		_ = session.Close(4001, "Invalid JSON. Start a new session and send bind first.")
 		return
 	}
 
-	if msg.Op != "bind" {
-		clog.Error("handleTerminalSession: expected 'bind' message, got: %s", buf)
+	if msg.Op != "bind" || msg.SessionID == "" {
+		_ = session.Close(4001, "Expected bind with SessionID. Start a new session.")
+		return
+	}
+	if _, ok := connMap.Load(msg.SessionID); !ok {
+		_ = session.Close(4002, "Unknown session. Request a new session ID and reconnect.")
 		return
 	}
 
 	restClient, cfg, info, err := getConfigs(msg.SessionID)
 	if err != nil {
-		clog.Error("get rest client failed. Error msg: " + err.Error())
+		_ = session.Close(4003, "Cannot open cluster connection. Check cluster status and reconnect.")
 		return
 	}
 
@@ -197,7 +201,7 @@ func handleTerminalSession(session sockjs.Session) {
 	clog.Info("connect to container with cluster: %s, namespace: %s, pod name: %s, container name: %s, session id: %s", info.ClusterName, info.Namespace, info.PodName, info.ContainerName, msg.SessionID)
 	if err = connectToContainer(restClient, cfg, info, terminalSession); err != nil {
 		clog.Error("connect to container failed, session id: %v , error message: %v", msg.SessionID, err.Error())
-		terminalSession.Close(2, err.Error())
+		terminalSession.Close(4004, err.Error())
 		return
 	}
 	terminalSession.Close(1, "process exited")
@@ -215,7 +219,7 @@ func getConfigs(sessionID string) (*rest.RESTClient, *rest.Config, *ConnInfo, er
 
 	err = json.Unmarshal([]byte(val), &info)
 	if err != nil {
-		clog.Error("unmarshal container-connect info from failed, key: %v, value: %v, error: %v", sessionID, val, err)
+		clog.Error("Invalid terminal connection record: %v", err)
 		return nil, nil, nil, err
 	}
 
@@ -303,10 +307,9 @@ func connectToContainer(k8sClient *rest.RESTClient, cfg *rest.Config, info *Conn
 		Command: cmds,
 	}, scheme.ParameterCodec)
 
-	// try to run `/bin/bash` after into container
+	// Retry only a missing default shell. Never bypass an explicit user launcher.
 	err := postReq(req, cfg, ptyHandler)
-	// if err, run `/bin/sh`
-	if err != nil {
+	if shouldFallback(cmds, err) {
 		cmds := []string{"/bin/sh"}
 		req = k8sClient.Post().
 			Resource("pods").
@@ -324,11 +327,20 @@ func connectToContainer(k8sClient *rest.RESTClient, cfg *rest.Config, info *Conn
 		clog.Info("try to connect to container with cmds: %v", cmds)
 		shErr := postReq(req, cfg, ptyHandler)
 		if shErr != nil {
-			clog.Error("connect to pod %v failed, %v", podName, err)
-			return shErr
+			return fmt.Errorf("/bin/bash unavailable. /bin/sh fallback failed: %w", shErr)
 		}
+		return nil
 	}
-	return nil
+	return err
+}
+
+func shouldFallback(cmds []string, err error) bool {
+	return err != nil && len(cmds) == 1 && cmds[0] == "/bin/bash" && missingShell(err.Error(), cmds[0])
+}
+
+func missingShell(msg, shell string) bool {
+	return strings.Contains(msg, shell) && (strings.Contains(msg, "no such file or directory") ||
+		strings.Contains(msg, "executable file not found") || strings.Contains(msg, "stat "+shell+": not found"))
 }
 
 func postReq(req *rest.Request, cfg *rest.Config, ptyHandler PtyHandler) error {
@@ -369,8 +381,6 @@ func buildCMD(info *ConnInfo) []string {
 	if !userFlag {
 		cmds = []string{"/bin/bash"}
 	}
-
-	clog.Info("try to connect to container with cmds: %v", cmds)
 
 	return cmds
 }

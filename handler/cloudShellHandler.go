@@ -116,8 +116,9 @@ func handleCloudShellExec(request *restful.Request, response *restful.Response) 
 		PodClusterName: podCluster,
 		IsCloudShell:   true,
 		// the script creates the jail and the in-container user from this name
-		ScriptUser: scriptUser,
-		Header:     request.Request.Header,
+		ScriptUser:   scriptUser,
+		AuditRawInfo: &AuditRawInfo{WebUser: scriptUser, Platform: PlatformKubeCube, UserAgent: request.HeaderParameter("User-Agent"), RemoteIP: request.HeaderParameter("X-Forwarded-For")},
+		Header:       request.Request.Header,
 	}
 
 	connInfoBytes, _ := json.Marshal(shellConnInfo)
@@ -132,7 +133,7 @@ func handleCloudShellExec(request *restful.Request, response *restful.Response) 
 
 	// save container-connect info to memory
 	connMap.Store(sessionId, string(connInfoBytes))
-	_ = response.WriteHeaderAndEntity(http.StatusOK, TerminalResponse{Id: sessionId})
+	_ = response.WriteHeaderAndEntity(http.StatusOK, terminalResponse(sessionId, &shellConnInfo))
 }
 
 // listCloudShellPods fills pods with the cloud shell pods the given config can

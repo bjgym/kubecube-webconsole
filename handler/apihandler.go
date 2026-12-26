@@ -50,7 +50,8 @@ import (
 
 const PlatformKubeCube = "kubecube"
 
-func init() {
+// Initialize copies the parsed command-line options into the runtime clients.
+func Initialize() {
 	clog.Info("webconsole initializing")
 
 	initConfig()
@@ -129,7 +130,7 @@ func handleExecShell(request *restful.Request, response *restful.Response) {
 	}
 	cacheConnInfo(sessionId, cInfo)
 
-	_ = response.WriteHeaderAndEntity(http.StatusOK, TerminalResponse{Id: sessionId})
+	_ = response.WriteHeaderAndEntity(http.StatusOK, terminalResponse(sessionId, cInfo))
 }
 
 func cacheConnInfo(sessionId string, info *ConnInfo) {

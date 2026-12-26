@@ -52,13 +52,11 @@ import (
 // leader flag
 var leader = false
 
-func init() {
+func main() {
 	flag.Parse()
 	clients.InitCubeClientSetWithOpts(nil)
 	clog.InitCubeLoggerWithOpts(consolelog.NewLogConfig())
-}
-
-func main() {
+	handler.Initialize()
 	// hostname is the key to select the master, so it must be terminated if it fails
 	hostname, err := os.Hostname()
 	if err != nil {

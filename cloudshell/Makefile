@@ -10,7 +10,18 @@
 IMG ?= docker-hub.gitee.work/gitee-test/cloudshell:v1.2.6
 KUBECTL_VERSION ?= v1.28.15
 
-release-image:
+.PHONY: help preview local release-image base-image amd64-image arm64-image multi-image
+help:
+	@echo "local builds for the host without pushing. preview prints the publication plan."
+	@echo "release-image publishes amd64 and arm64. Legacy base-image, amd64-image, arm64-image and multi-image also PUSH."
+
+preview:
+	@echo "CloudShell publish target ${IMG} linux/amd64,linux/arm64 kubectl=${KUBECTL_VERSION}"
+
+local:
+	docker build -f Dockerfile.multiarch --build-arg KUBECTL_VERSION=${KUBECTL_VERSION} -t ${IMG} .
+
+release-image: preview
 	docker buildx build -f ./Dockerfile.multiarch \
 		--build-arg KUBECTL_VERSION=${KUBECTL_VERSION} \
 		-t ${IMG} --platform=linux/amd64,linux/arm64 . --push

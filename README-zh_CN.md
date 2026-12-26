@@ -36,6 +36,21 @@
 
 ## 构建 cloudshell 镜像
 
+根目录执行 `make` 在本地生成 `bin/webconsole`。启动时可设 `-appNamespace`、
+`-cloudShellDpName`、`-auditURL`。终端专属接收路径为 `/api/v1/cube/audit/webconsole`，
+默认采集输入，关闭输出采集。`/healthz` 检查进程存活，`/leader` 检查是否可接流量。
+
+CloudShell 响应同时返回 `id`、目标 `clusterName` 和实际承载的 `podClusterName`。
+二者不同时文件位于承载 Pod，kubectl 操作目标集群。SockJS 建连后首帧发送
+`{"Op":"bind","SessionID":"<id>"}`，再发 `{"Op":"resize","Rows":24,"Cols":80}`
+和 `{"Op":"stdin","Data":"pwd\r"}`。stdout 与 toast 分开展示。
+4001 表示首帧错误，4002 表示会话未知，均需重新获取 ID 再绑定。
+4003 应检查集群连通，4004 应确认 Pod 状态和可用的 shell。
+
+`make -C cloudshell local` 只构建本地镜像。`make -C cloudshell preview IMG=...`
+预览目标仓库、架构和 kubectl 版本。正式发布和旧分架构目标会推送镜像。
+部署后将 Pod 的 `status.containerStatuses[].imageID` 与仓库中新标签的摘要比对。
+
 正式发布路径是由 `cloudshell/Dockerfile.multiarch` 构建的多架构镜像：
 
 ``` shell
