@@ -7,7 +7,7 @@
 # Dockerfile.multiarch is the supported release path; the legacy base-image /
 # multi-image targets below remain for environments that assemble the image in
 # separate steps.
-IMG ?= docker-hub.gitee.work/gitee-test/cloudshell:v1.2.6
+IMG ?= docker-hub.gitee.work/gitee-test/cloudshell:v1.2.7
 KUBECTL_VERSION ?= v1.28.15
 
 .PHONY: help preview local local-prepared smoke release-image base-image amd64-image arm64-image multi-image

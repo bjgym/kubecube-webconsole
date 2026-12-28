@@ -16,7 +16,7 @@ DRY_RUN="${DRY_RUN:-false}"
 BUILDX_BUILDER="${BUILDX_BUILDER:-}"
 
 IMAGE_NAME="${IMAGE_NAME:-cloudshell}"
-TAG="${TAG:-v1.2.6}"
+TAG="${TAG:-v1.2.7}"
 KUBECTL_VERSION="${KUBECTL_VERSION:-v1.28.15}"
 BASE_IMAGE="${BASE_IMAGE:-docker-hub.gitee.work/gitee-test/ubuntu:24.04}"
 APT_MIRROR="${APT_MIRROR:-${UBUNTU_APT_MIRROR:-}}"
